@@ -10,8 +10,9 @@
   <meta http-equiv="X-XSS-Protection" content="1; mode=block">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Permissions-Policy" content="geolocation=(), microphone=(), camera=()">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src https://script.google.com https://script.googleusercontent.com; frame-ancestors 'none';">
 
-  <title>Trader Toolkit & Roadmap | ExtrasalaryDotcom</title>
+  <title>Trader Toolkit &amp; Roadmap | ExtrasalaryDotcom</title>
 
   <!-- Anti-Clickjacking Shield -->
   <script>
@@ -607,8 +608,8 @@
         <button type="button" onclick="openModal('refundModal')">Refund Policy</button> |
         <button type="button" onclick="openModal('contactModal')">Contact Us</button>
       </div>
-      <p>© 2026 ExtrasalaryDotcom. All Rights Reserved.</p>
-      <p style="margin-top: 6px;">Need Help? Contact: support@extrasalarydotcom.com</p>
+      <p>© 2027 ExtrasalaryDotcom. All Rights Reserved.</p>
+      <p style="margin-top: 6px;">Need Help? Contact: supportextrasalarydotcom@gmail.com</p>
     </footer>
 
   </div>
@@ -632,14 +633,14 @@
     <div class="modal-content">
       <button class="modal-close" type="button" onclick="closeModal('refundModal')">&times;</button>
       <h3>Refund Policy</h3>
-      <p>Digital products are non-refundable once delivered. For duplicate charges, email support@extrasalarydotcom.com.</p>
+      <p>Digital products are non-refundable once delivered. For duplicate charges, email supportextrasalarydotcom@gmail.com.</p>
     </div>
   </div>
   <div id="contactModal" class="modal-overlay" onclick="closeModalOutside(event, 'contactModal')">
     <div class="modal-content">
       <button class="modal-close" type="button" onclick="closeModal('contactModal')">&times;</button>
       <h3>Contact Us</h3>
-      <p><strong>Email:</strong> support@extrasalarydotcom.com | <strong>Location:</strong> Surat, Gujarat, India</p>
+      <p><strong>Email:</strong> supportextrasalarydotcom@gmail.com | <strong>Location:</strong> Surat, Gujarat, India</p>
     </div>
   </div>
 
@@ -649,6 +650,15 @@
       "use strict";
 
       const BACKEND_VERIFY_API = "https://script.google.com/macros/s/AKfycbxMeWo1He3U4GIpwdD6s1EBichGImJ7cS3R2ExXFSih1p9nLDT2FSXG8D7f60vfy_vM/exec";
+
+      function isSafeHttpsUrl(url) {
+        try {
+          const parsed = new URL(String(url || ""));
+          return parsed.protocol === "https:";
+        } catch (e) {
+          return false;
+        }
+      }
 
       window.openVerifyGate = function() {
         document.getElementById('store-view').classList.add('hidden');
@@ -684,7 +694,7 @@
           const response = await fetch(BACKEND_VERIFY_API + "?product=toolkit&pay_id=" + encodeURIComponent(payId));
           const result = await response.json();
 
-          if (result.success && result.files) {
+          if (result.success && Array.isArray(result.files)) {
             renderVerifiedVault(result.tierName, result.files);
           } else {
             errBox.textContent = result.message || "❌ पेमेंट वेरिफाई नहीं हो सका।";
@@ -700,20 +710,37 @@
       };
 
       function renderVerifiedVault(tierName, files) {
-        document.getElementById('unlocked-tier-heading').textContent = title = tierName;
+        document.getElementById('unlocked-tier-heading').textContent = tierName || "Your Toolkit is Unlocked!";
         const container = document.getElementById('unlocked-files-container');
         container.innerHTML = "";
 
         files.forEach(file => {
+          if (!file || !isSafeHttpsUrl(file.url)) return;
+
           const row = document.createElement('div');
           row.className = 'download-item-card';
-          row.innerHTML = `
-            <div>
-              <div style="font-size: 0.95rem; font-weight: 700; color: #f9fafb; margin-bottom: 3px;">${file.name}</div>
-              <div style="font-size: 0.78rem; color: #9ca3af;">${file.desc}</div>
-            </div>
-            <a href="${file.url}" target="_blank" rel="noopener noreferrer" class="btn-dl-action">${file.btnText}</a>
-          `;
+
+          const info = document.createElement('div');
+          const nameEl = document.createElement('div');
+          nameEl.style.cssText = "font-size: 0.95rem; font-weight: 700; color: #f9fafb; margin-bottom: 3px;";
+          nameEl.textContent = String(file.name || "Downloadable File");
+
+          const descEl = document.createElement('div');
+          descEl.style.cssText = "font-size: 0.78rem; color: #9ca3af;";
+          descEl.textContent = String(file.desc || "");
+
+          info.appendChild(nameEl);
+          info.appendChild(descEl);
+
+          const linkEl = document.createElement('a');
+          linkEl.href = file.url;
+          linkEl.target = "_blank";
+          linkEl.rel = "noopener noreferrer";
+          linkEl.className = "btn-dl-action";
+          linkEl.textContent = String(file.btnText || "Download");
+
+          row.appendChild(info);
+          row.appendChild(linkEl);
           container.appendChild(row);
         });
 
@@ -726,6 +753,7 @@
       const urlParams = new URLSearchParams(window.location.search);
       const returnedPayId = urlParams.get('razorpay_payment_id') || urlParams.get('payment_id');
       if (returnedPayId) {
+        history.replaceState(null, "", window.location.pathname);
         document.getElementById('pay-id-input').value = returnedPayId;
         openVerifyGate();
         verifyWithRazorpayServer(returnedPayId);
